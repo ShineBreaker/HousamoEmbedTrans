@@ -29,11 +29,21 @@ HET 从游戏中读取剧情正文、说话人和选项，交给配置的模型�
 
 ## 2. 翻译接口与基本设置
 
-根据自己的模型服务配置接口地址、凭据和模型。当前支持 OpenAI 兼容接口与 Anthropic Messages 接口；不能只凭模型名称选择协议，应以服务方实际提供的接口为准。
+根据自己的模型服务配置接口地址、凭据和模型。协议与 [Pi 自定义 provider](https://docs.pi.dev/latest/custom-provider) 使用的线路一致，不能只凭模型名称选择：
+
+| 设置里的协议 | Pi 的 `api` | 请求 |
+| --- | --- | --- |
+| OpenAI Chat Completions | `openai-completions` | `/v1/chat/completions`。已有配置里的值仍是 `openai` |
+| OpenAI Responses | `openai-responses` | `/v1/responses`。`input` 为文本消息，输出上限字段是 `max_output_tokens` |
+| Anthropic Messages | `anthropic-messages` | `/v1/messages`。基础地址不要多写一层 `/v1` |
+| Google Gemini | `google-generative-ai` | `/v1beta/models/模型:generateContent`（流式为 `streamGenerateContent`） |
+
+`azure-openai-responses` 与 `openai-codex-responses` 走同一套 Responses 请求。需要登录的 Vertex 不在这四项里。
 
 | 设置 | 用途 |
 | --- | --- |
 | 协议、服务地址与模型 | 决定请求发送到哪里，以及使用哪种消息格式和模型 |
+| OpenCode Go 会话头 | 向 OpenCode Go 的生成接口发送稳定的 `x-opencode-session`。缺少它会得到 HTTP 400，类型 `MissingSessionID`。自动识别 `https://opencode.ai/zen/go` 与 `https://opencode.ai/inference/go` 及其 `/chat/completions`、`/responses`、`/messages`、Gemini 生成路径。代理地址识别不到时改为始终发送。同一次翻译任务的重试、流式续传和修复共用一个 ID，摘要任务单独一个，任务之间不共用。决策和嵌入接口不在翻译流程里，不会带这个头。请求的 User-Agent 是 `HousamoEmbedTrans/版本` |
 | 目标语言 | 指定译文语言 |
 | 提示词 | 调整翻译要求、表达习惯等；编辑时需保留程序要求的输出格式 |
 | 输出长度上限 | 限制单次响应允许生成的 token 数，不是输入容量，也不是保证会输出这么多内容 |

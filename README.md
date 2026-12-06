@@ -114,8 +114,9 @@ Root 模式通过 CMake FetchContent 引用 [AndKittyInjector](https://github.co
 
 | 设置 | 如何填写 |
 | --- | --- |
-| 协议 | 按服务方提供的接口选择 OpenAI 兼容或 Anthropic Messages |
-| Base URL | 填服务方提供的 API 基础地址，而非网页聊天地址。例如 OpenAI 兼容服务可能提供 `https://你的服务域名/v1`；HET 会补齐对应请求端点 |
+| 协议 | 按服务方的线路选择，而不是只看模型名。可选 OpenAI Chat Completions（Pi 的 `openai-completions`）、OpenAI Responses（`openai-responses`）、Anthropic Messages（`anthropic-messages`）、Google Gemini（`google-generative-ai`） |
+| Base URL | 填 API 基础地址，而不是网页聊天地址。Chat Completions / Responses 常见为 `https://你的服务域名/v1`；Anthropic 填主机或已经包含 `/v1/messages` 的地址；Gemini 填 `…/v1beta`。HET 会补齐对应端点。OpenCode Go 例：`https://opencode.ai/inference/go/openai/v1` 或 `https://opencode.ai/zen/go/v1` |
+| OpenCode Go 会话头 | 调用 Go 的生成接口时必须带稳定的 `x-opencode-session`，否则会返回 HTTP 400 `MissingSessionID`。默认自动识别 `opencode.ai` 的 Go 地址；走代理、地址对不上时改为“始终发送”。同一次翻译任务的重试、续传和修复共用一个 ID，摘要任务另有自己的 ID，任务之间不共用 |
 | API Key | 填所选服务的调用凭据 |
 | 模型 | 填服务方要求的完整模型 ID |
 | 目标语言 | 选择希望显示的译文语言 |
@@ -166,7 +167,7 @@ HET 服务首次初始化会导入内置预设，可在“管理”页查看剧�
 
 - **游戏内显示译文**：直接读取剧情文本，将对白和选项译文回写到游戏中，无需截图识别或来回切换翻译窗口。
 - **结合剧情上下文翻译**：整理选项、分支与合流关系，结合角色词典、术语和历史摘要，为模型提供理解剧情所需的背景。
-- **自选模型与提示词**：支持 OpenAI 兼容接口和 Anthropic Messages 接口，可配置服务地址、模型、目标语言、提示词及输出长度上限。
+- **自选模型与提示词**：支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 和 Google Gemini，与 Pi 自定义 provider 使用的协议一致。可配置服务地址、模型、目标语言、提示词及输出长度上限；访问 OpenCode Go 时会自动带上会话头。
 - **流式与非流式可选**：支持流式接收并逐块尝试回写已校验的译文，也可以等待完整响应后处理；实际显示时机取决于模型输出和游戏运行状态。
 - **后台执行与并发任务**：翻译由 HET 服务执行，可配置 API 并发数；同一上下文可选择等待前序摘要、不等待，或携带尚未产生摘要的完整原文。后台运行仍受 Android 系统限制。
 - **译文保存与复用**：剧情和译文保存到本地，重进剧情时可复用已有结果；完整结果保存或游戏同步失败时保留结果重试相应步骤，无需因此重新请求翻译。

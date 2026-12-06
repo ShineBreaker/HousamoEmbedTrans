@@ -82,13 +82,13 @@
     <string name="api_settings">API</string>
     <string name="api_protocol">Protocol</string>
     <string name="base_url">Base URL</string>
-    <string name="base_url_hint">Leave empty for the official endpoint, or enter a provider base URL ending in /v1. A complete chat/completions or messages endpoint is also accepted.</string>
+    <string name="base_url_hint">Leave empty for the official endpoint. A base URL ending in /v1 works for Chat Completions and Responses. Anthropic accepts a host or a full /v1/messages URL. Gemini accepts a /v1beta base or a generateContent URL. A complete chat/completions, responses, or messages endpoint is also accepted.</string>
     <string name="api_key">API key</string>
     <string name="api_key_storage_hint">Stored separately and never written to config.json.</string>
     <string name="model">Model</string>
     <string name="model_input_hint">Enter a model ID, or query the provider’s models and choose one.</string>
     <string name="thinking_strength">Thinking strength</string>
-    <string name="thinking_strength_hint">Used by both Translation and Summary requests. \'none\' disables thinking; other values are passed to OpenAI-compatible providers as reasoning_effort and mapped to an Anthropic thinking budget.</string>
+    <string name="thinking_strength_hint">Used by both Translation and Summary requests. \'none\' omits thinking fields. Other values are reasoning_effort for Chat Completions, reasoning.effort for Responses, an Anthropic thinking budget, and Gemini thinkingLevel or thinkingBudget.</string>
     <string name="context_length">Context length (tokens)</string>
     <string name="context_length_hint">Conservative local token budget for system prompt and user content combined. Default: 160000.</string>
     <string name="api_concurrency">API concurrency limit</string>

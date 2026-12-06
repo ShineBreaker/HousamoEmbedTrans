@@ -106,6 +106,19 @@ public final class SettingsCategory {
         return null;
     }
 
+    private static String protocolLabel(Context uiContext, String protocol) {
+        if ("anthropic".equalsIgnoreCase(protocol)) {
+            return uiContext.getString(R.string.settings_option_anthropic);
+        }
+        if ("openai-responses".equalsIgnoreCase(protocol)) {
+            return uiContext.getString(R.string.settings_option_openai_responses);
+        }
+        if ("google-generative-ai".equalsIgnoreCase(protocol)) {
+            return uiContext.getString(R.string.settings_option_google);
+        }
+        return uiContext.getString(R.string.settings_option_openai);
+    }
+
     /** Human-readable summary for the home card, derived from current config. */
     public static String summary(
         Context uiContext,
@@ -123,10 +136,10 @@ public final class SettingsCategory {
         JSONObject weights = userSettings.optJSONObject("CharacterWeight");
         JSONObject sceneSync = userSettings.optJSONObject("SceneSync");
         if (TRANSLATION_SERVICE.equals(definition.id)) {
-            String protocol = "anthropic".equalsIgnoreCase(
+            String protocol = protocolLabel(
+                uiContext,
                 translationApi == null ? "" : translationApi.optString("Protocol")
-            ) ? uiContext.getString(R.string.settings_option_anthropic)
-                : uiContext.getString(R.string.settings_option_openai);
+            );
             String model = translationApi == null
                 ? ""
                 : translationApi.optString("Model", "");

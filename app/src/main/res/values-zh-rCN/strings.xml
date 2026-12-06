@@ -71,13 +71,13 @@
     <string name="api_settings">API</string>
     <string name="api_protocol">协议</string>
     <string name="base_url">基础地址</string>
-    <string name="base_url_hint">留空时使用对应协议的官方地址；也可填写以 /v1 结尾的服务地址，或完整的 chat/completions、messages 接口地址。</string>
+    <string name="base_url_hint">留空时使用对应协议的官方地址。Chat Completions 与 Responses 可填以 /v1 结尾的地址。Anthropic 可填主机或完整的 /v1/messages。Gemini 可填 /v1beta 或 generateContent 地址。完整的 chat/completions、responses、messages 端点也可以。</string>
     <string name="api_key">API Key</string>
     <string name="api_key_storage_hint">单独保存，不会写入 config.json。</string>
     <string name="model">模型</string>
     <string name="model_input_hint">填写模型 ID，或查询服务商的模型列表后选择。</string>
     <string name="thinking_strength">思考档位</string>
-    <string name="thinking_strength_hint">Translation 与 Summary 请求共用。\'none\' 关闭思考；其他档位会以 reasoning_effort 传给 OpenAI 兼容服务，并映射为 Anthropic thinking budget。</string>
+    <string name="thinking_strength_hint">Translation 与 Summary 请求共用。\'none\' 不发送思考字段。其他档位分别作为 Chat Completions 的 reasoning_effort、Responses 的 reasoning.effort、Anthropic thinking budget，以及 Gemini 的 thinkingLevel 或 thinkingBudget。</string>
     <string name="context_length">上下文长度（tokens）</string>
     <string name="context_length_hint">完整模型输入的本地保守 token 预算，包含 system prompt 和 user content。默认 160000。</string>
     <string name="api_concurrency">API 并发上限</string>

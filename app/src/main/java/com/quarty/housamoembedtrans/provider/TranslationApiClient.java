@@ -1,11 +1,11 @@
 package com.quarty.housamoembedtrans.provider;
 
+import com.quarty.housamoembedtrans.BuildConfig;
 import com.quarty.housamoembedtrans.util.IoUtils;
 
 import com.quarty.housamoembedtrans.logging.Log;
 import android.os.SystemClock;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -20,11 +20,9 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -35,8 +33,6 @@ import java.util.concurrent.atomic.AtomicLong;
 /** Provider transport. Translation semantics and validation live in the executor. */
 public final class TranslationApiClient {
     private static final String TAG = "HET.TranslationApi";
-    private static final String ANTHROPIC_EXTENDED_THINKING_BETA =
-        "extended-thinking-2025-02-19";
     private static final int CONNECT_TIMEOUT_MS = 30_000;
     private static final int MODEL_READ_TIMEOUT_MS = 60_000;
     private static final int TRANSLATION_READ_TIMEOUT_MS = 300_000;
@@ -143,10 +139,39 @@ public final class TranslationApiClient {
             streamTranslationAttempt(config, body, listener, attemptNumber);
         }
 
+        /**
+         * Generation calls pass the task scope so retries and repairs reuse
+         * one OpenCode session. Older fakes may ignore it.
+         */
+        default void streamTranslationAttempt(
+            TranslationConfig config,
+            String body,
+            StreamListener listener,
+            int attemptNumber,
+            AttemptHandle cancellation,
+            String taskScope
+        ) throws Exception {
+            streamTranslationAttempt(
+                config,
+                body,
+                listener,
+                attemptNumber,
+                cancellation
+            );
+        }
+
         JSONObject sendSummaryRequest(
             TranslationConfig config,
             String body
         ) throws Exception;
+
+        default JSONObject sendSummaryRequest(
+            TranslationConfig config,
+            String body,
+            String taskScope
+        ) throws Exception {
+            return sendSummaryRequest(config, body);
+        }
     }
 
     private static final ProviderTransport REAL_TRANSPORT = new ProviderTransport() {
@@ -162,6 +187,7 @@ public final class TranslationApiClient {
                 body,
                 listener,
                 attemptNumber,
+                null,
                 null
             );
         }
@@ -179,7 +205,27 @@ public final class TranslationApiClient {
                 body,
                 listener,
                 attemptNumber,
-                cancellation
+                cancellation,
+                null
+            );
+        }
+
+        @Override
+        public void streamTranslationAttempt(
+            TranslationConfig config,
+            String body,
+            StreamListener listener,
+            int attemptNumber,
+            AttemptHandle cancellation,
+            String taskScope
+        ) throws Exception {
+            TranslationApiClient.streamTranslationAttemptReal(
+                config,
+                body,
+                listener,
+                attemptNumber,
+                cancellation,
+                taskScope
             );
         }
 
@@ -188,7 +234,16 @@ public final class TranslationApiClient {
             TranslationConfig config,
             String body
         ) throws Exception {
-            return TranslationApiClient.sendSummaryRequestReal(config, body);
+            return TranslationApiClient.sendSummaryRequestReal(config, body, null);
+        }
+
+        @Override
+        public JSONObject sendSummaryRequest(
+            TranslationConfig config,
+            String body,
+            String taskScope
+        ) throws Exception {
+            return TranslationApiClient.sendSummaryRequestReal(config, body, taskScope);
         }
     };
 
@@ -371,6 +426,7 @@ public final class TranslationApiClient {
     private static final class ProviderStreamState {
         private boolean terminalEventSeen;
         private boolean streamTerminated;
+        private boolean sawText;
         private String stopReason = "";
     }
 
@@ -386,8 +442,7 @@ public final class TranslationApiClient {
         String normalizedProtocol = protocol == null
             ? ""
             : protocol.trim().toLowerCase(Locale.ROOT);
-        if (!"openai".equals(normalizedProtocol)
-            && !"anthropic".equals(normalizedProtocol)) {
+        if (!ProviderWire.isKnownProtocol(normalizedProtocol)) {
             throw new IllegalArgumentException(
                 "unsupported API protocol: " + protocol
             );
@@ -397,7 +452,8 @@ public final class TranslationApiClient {
             normalizedProtocol,
             configuredBaseUrl == null ? "" : configuredBaseUrl
         );
-        if ("anthropic".equals(normalizedProtocol)) {
+        if (ProviderWire.ANTHROPIC.equals(normalizedProtocol)
+            && !OpenCodeSession.isGoEndpoint(endpoint)) {
             endpoint = appendQuery(endpoint, "limit=1000");
         }
         HttpURLConnection connection = openConnection(endpoint);
@@ -413,15 +469,15 @@ public final class TranslationApiClient {
                 "Content-Type",
                 "application/json"
             );
-            connection.setRequestProperty(
-                "User-Agent",
-                "HousamoEmbedTrans/1.0"
-            );
-            applyAuthentication(
-                connection,
+            Map<String, String> headers = ProviderWire.modelListHeaders(
                 normalizedProtocol,
-                key
+                key,
+                endpoint,
+                userAgent()
             );
+            for (Map.Entry<String, String> header : headers.entrySet()) {
+                connection.setRequestProperty(header.getKey(), header.getValue());
+            }
 
             int statusCode = connection.getResponseCode();
             InputStream responseStream = statusCode >= 400
@@ -478,12 +534,32 @@ public final class TranslationApiClient {
         int attemptNumber,
         AttemptHandle cancellation
     ) throws Exception {
+        streamTranslationAttempt(
+            config,
+            body,
+            listener,
+            attemptNumber,
+            cancellation,
+            null
+        );
+    }
+
+    /** One generation attempt. {@code taskScope} keeps the OpenCode session stable across retries. */
+    public static void streamTranslationAttempt(
+        TranslationConfig config,
+        String body,
+        StreamListener listener,
+        int attemptNumber,
+        AttemptHandle cancellation,
+        String taskScope
+    ) throws Exception {
         transport.streamTranslationAttempt(
             config,
             body,
             listener,
             attemptNumber,
-            cancellation
+            cancellation,
+            taskScope
         );
     }
 
@@ -492,7 +568,8 @@ public final class TranslationApiClient {
         String body,
         StreamListener listener,
         int attemptNumber,
-        AttemptHandle cancellation
+        AttemptHandle cancellation,
+        String taskScope
     ) throws Exception {
         if (config == null || body == null || listener == null) {
             throw new IllegalArgumentException(
@@ -522,7 +599,7 @@ public final class TranslationApiClient {
             if (cancellation != null && cancellation.isCanceled()) {
                 throw new InterruptedException("provider attempt canceled");
             }
-            streamTranslationOnce(config, body, listener, cancellation, trace);
+            streamTranslationOnce(config, body, listener, cancellation, trace, taskScope);
             trace.stage("completed");
         } catch (Exception e) {
             // Exception messages may contain provider response bodies or URLs.
@@ -543,21 +620,29 @@ public final class TranslationApiClient {
         TranslationConfig config,
         String body
     ) throws Exception {
-        return transport.sendSummaryRequest(config, body);
+        return sendSummaryRequest(config, body, null);
+    }
+
+    public static JSONObject sendSummaryRequest(
+        TranslationConfig config,
+        String body,
+        String taskScope
+    ) throws Exception {
+        return transport.sendSummaryRequest(config, body, taskScope);
     }
 
     private static JSONObject sendSummaryRequestReal(
         TranslationConfig config,
-        String body
+        String body,
+        String taskScope
     ) throws Exception {
         if (config == null || body == null) {
             throw new IllegalArgumentException(
                 "config and body cannot be null"
             );
         }
-        HttpURLConnection connection = openConnection(
-            resolveTranslationEndpoint(config)
-        );
+        String endpoint = resolveTranslationEndpoint(config, false);
+        HttpURLConnection connection = openConnection(endpoint);
         try {
             configureModelPost(connection);
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -569,22 +654,7 @@ public final class TranslationApiClient {
                 "Content-Type",
                 "application/json; charset=utf-8"
             );
-            connection.setRequestProperty(
-                "User-Agent",
-                "HousamoEmbedTrans/1.0"
-            );
-            if ("anthropic".equals(config.getProtocol())
-                && config.shouldSendThinkingParameters()) {
-                connection.setRequestProperty(
-                    "anthropic-beta",
-                    ANTHROPIC_EXTENDED_THINKING_BETA
-                );
-            }
-            applyAuthentication(
-                connection,
-                config.getProtocol(),
-                config.getApiKey()
-            );
+            applyGenerationHeaders(connection, config, endpoint, taskScope);
 
             byte[] requestBytes = body.getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(requestBytes.length);
@@ -636,16 +706,23 @@ public final class TranslationApiClient {
         String body,
         StreamListener listener,
         AttemptHandle cancellation,
-        StreamTrace trace
+        StreamTrace trace,
+        String taskScope
     ) throws Exception {
         trace.stage("opening_connection");
-        HttpURLConnection connection = openConnection(
-            resolveTranslationEndpoint(config)
-        );
+        String endpoint = resolveTranslationEndpoint(config);
+        HttpURLConnection connection = openConnection(endpoint);
         // Do not log credentials, query parameters or arbitrary URL paths.
+        String path = connection.getURL().getPath();
         trace.log("endpoint host=" + connection.getURL().getHost()
-            + " chatCompletions=" + connection.getURL().getPath().endsWith("/chat/completions")
-            + " messages=" + connection.getURL().getPath().endsWith("/messages"));
+            + " chatCompletions=" + path.endsWith("/chat/completions")
+            + " responses=" + path.endsWith("/responses")
+            + " messages=" + path.endsWith("/messages")
+            + " generateContent=" + path.contains("GenerateContent")
+            + " opencodeSession=" + OpenCodeSession.shouldSend(
+                config.getOpenCodeSessionMode(),
+                endpoint
+            ));
         HttpAttemptHandle concreteCancellation = cancellation
             instanceof HttpAttemptHandle
                 ? (HttpAttemptHandle) cancellation
@@ -674,22 +751,7 @@ public final class TranslationApiClient {
                 "Content-Type",
                 "application/json; charset=utf-8"
             );
-            connection.setRequestProperty(
-                "User-Agent",
-                "HousamoEmbedTrans/1.0"
-            );
-            if ("anthropic".equals(config.getProtocol())
-                && config.shouldSendThinkingParameters()) {
-                connection.setRequestProperty(
-                    "anthropic-beta",
-                    ANTHROPIC_EXTENDED_THINKING_BETA
-                );
-            }
-            applyAuthentication(
-                connection,
-                config.getProtocol(),
-                config.getApiKey()
-            );
+            applyGenerationHeaders(connection, config, endpoint, taskScope);
 
             byte[] requestBytes = body.getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(requestBytes.length);
@@ -846,46 +908,21 @@ public final class TranslationApiClient {
         ProviderStreamState state
     ) throws Exception {
         JSONObject response = new JSONObject(responseBody);
-        if (response.has("error")) {
-            throw new IllegalArgumentException("provider returned an error response");
+        ProviderWire.ParsedText parsed;
+        try {
+            parsed = ProviderWire.parseComplete(
+                protocol,
+                response,
+                listener.requiresStreamTerminator()
+            );
+        } catch (ProviderWire.AbnormalStop stop) {
+            throw new GenerationStoppedException(stop.reason);
         }
-        String text;
-        if ("openai".equals(protocol)) {
-            JSONObject choice = response.getJSONArray("choices").getJSONObject(0);
-            JSONObject message = choice.getJSONObject("message");
-            if (listener.requiresStreamTerminator() && message.opt("refusal") instanceof String
-                && !message.getString("refusal").isEmpty()) {
-                throw new GenerationStoppedException("refusal");
-            }
-            if (listener.requiresStreamTerminator() && "content_filter".equals(choice.optString("finish_reason"))) {
-                throw new GenerationStoppedException("content_filter");
-            }
-            Object content = message.opt("content");
-            if (!(content instanceof String)) {
-                throw new IllegalArgumentException("provider response message.content must be a string");
-            }
-            text = (String) content;
-            state.stopReason = choice.optString("finish_reason", "");
-        } else {
-            JSONArray blocks = response.getJSONArray("content");
-            StringBuilder content = new StringBuilder();
-            for (int index = 0; index < blocks.length(); index++) {
-                JSONObject block = blocks.getJSONObject(index);
-                if ("text".equals(block.optString("type", ""))) {
-                    Object value = block.opt("text");
-                    if (!(value instanceof String)) {
-                        throw new IllegalArgumentException("provider text block must contain a string");
-                    }
-                    content.append((String) value);
-                }
-            }
-            text = content.toString();
-            state.stopReason = response.optString("stop_reason", "");
-        }
+        state.stopReason = parsed.stopReason;
         state.terminalEventSeen = !state.stopReason.isEmpty();
-        if (!text.isEmpty()) {
+        if (!parsed.text.isEmpty()) {
             try {
-                listener.onTextDelta(text);
+                listener.onTextDelta(parsed.text);
             } catch (Exception e) {
                 throw new ListenerFailure(e);
             }
@@ -942,112 +979,33 @@ public final class TranslationApiClient {
         StreamListener listener,
         ProviderStreamState state
     ) throws Exception {
-        if ("openai".equals(protocol)) {
-            dispatchOpenAiEvent(data, listener, state);
-        } else {
-            dispatchAnthropicEvent(eventName, data, listener, state);
-        }
-    }
-
-    private static void dispatchOpenAiEvent(
-        String data,
-        StreamListener listener,
-        ProviderStreamState state
-    ) throws Exception {
-        if ("[DONE]".equals(data)) {
-            state.streamTerminated = true;
-            state.terminalEventSeen = true;
-            return;
-        }
-
-        JSONObject event = new JSONObject(data);
-        JSONObject error = event.optJSONObject("error");
-        if (error != null) {
-            throw new IllegalArgumentException(
-                "provider stream error: "
-                    + error.optString("message", error.toString())
+        ProviderWire.StreamProgress progress = new ProviderWire.StreamProgress();
+        progress.terminalEventSeen = state.terminalEventSeen;
+        progress.streamTerminated = state.streamTerminated;
+        progress.sawText = state.sawText;
+        progress.stopReason = state.stopReason;
+        String text;
+        try {
+            text = ProviderWire.parseStreamEvent(
+                protocol,
+                eventName,
+                data,
+                progress,
+                listener.requiresStreamTerminator()
             );
+        } catch (ProviderWire.AbnormalStop stop) {
+            throw new GenerationStoppedException(stop.reason);
         }
-        JSONArray choices = event.optJSONArray("choices");
-        if (choices == null || choices.length() == 0) {
-            return;
-        }
-        JSONObject choice = choices.optJSONObject(0);
-        if (choice == null) {
-            return;
-        }
-        JSONObject delta = choice.optJSONObject("delta");
-        if (delta != null) {
-            if (listener.requiresStreamTerminator() && delta.opt("refusal") instanceof String
-                && !delta.getString("refusal").isEmpty()) {
-                throw new GenerationStoppedException("refusal");
+        state.terminalEventSeen = progress.terminalEventSeen;
+        state.streamTerminated = progress.streamTerminated;
+        state.sawText = progress.sawText;
+        state.stopReason = progress.stopReason;
+        if (!text.isEmpty()) {
+            try {
+                listener.onTextDelta(text);
+            } catch (Exception e) {
+                throw new ListenerFailure(e);
             }
-            Object content = delta.opt("content");
-            if (content instanceof String && !((String) content).isEmpty()) {
-                try {
-                    listener.onTextDelta((String) content);
-                } catch (Exception e) {
-                    throw new ListenerFailure(e);
-                }
-            }
-        }
-        Object finishValue = choice.opt("finish_reason");
-        if (finishValue instanceof String) {
-            state.stopReason = (String) finishValue;
-            if (!state.stopReason.isEmpty()) {
-                state.terminalEventSeen = true;
-            }
-        }
-    }
-
-    private static void dispatchAnthropicEvent(
-        String eventName,
-        String data,
-        StreamListener listener,
-        ProviderStreamState state
-    ) throws Exception {
-        JSONObject event = new JSONObject(data);
-        String type = event.optString("type", eventName);
-        if ("error".equals(type)) {
-            JSONObject error = event.optJSONObject("error");
-            throw new IllegalArgumentException(
-                "provider stream error: "
-                    + (
-                        error == null
-                            ? event.toString()
-                            : error.optString("message", error.toString())
-                    )
-            );
-        }
-        if ("content_block_delta".equals(type)) {
-            JSONObject delta = event.optJSONObject("delta");
-            if (delta != null && "text_delta".equals(
-                    delta.optString("type", "")
-                )) {
-                String text = delta.optString("text", "");
-                if (!text.isEmpty()) {
-                    try {
-                        listener.onTextDelta(text);
-                    } catch (Exception e) {
-                        throw new ListenerFailure(e);
-                    }
-                }
-            }
-            return;
-        }
-        if ("message_delta".equals(type)) {
-            JSONObject delta = event.optJSONObject("delta");
-            if (delta != null) {
-                state.stopReason = delta.optString(
-                    "stop_reason",
-                    state.stopReason
-                );
-            }
-            return;
-        }
-        if ("message_stop".equals(type)) {
-            state.streamTerminated = true;
-            state.terminalEventSeen = true;
         }
     }
 
@@ -1055,67 +1013,36 @@ public final class TranslationApiClient {
         String protocol,
         String stopReason
     ) {
-        if ("openai".equals(protocol)) {
-            return "stop".equals(stopReason);
-        }
-        return "end_turn".equals(stopReason)
-            || "stop_sequence".equals(stopReason);
+        return ProviderWire.isNormalStop(protocol, stopReason);
     }
 
     static String resolveModelsEndpoint(
         String protocol,
         String configuredBaseUrl
     ) {
-        String baseUrl = configuredBaseUrl.trim();
-        if (baseUrl.isEmpty()) {
-            baseUrl = "openai".equals(protocol)
-                ? "https://api.openai.com/v1"
-                : "https://api.anthropic.com/v1";
-        }
-        baseUrl = stripTrailingSlashes(baseUrl);
-        if ("openai".equals(protocol)
-            && baseUrl.endsWith("/chat/completions")) {
-            baseUrl = baseUrl.substring(
-                0,
-                baseUrl.length() - "/chat/completions".length()
-            );
-        } else if ("anthropic".equals(protocol)
-            && baseUrl.endsWith("/messages")) {
-            baseUrl = baseUrl.substring(
-                0,
-                baseUrl.length() - "/messages".length()
-            );
-        }
-        if (baseUrl.endsWith("/models")) {
-            return baseUrl;
-        }
-        return baseUrl.endsWith("/v1")
-            ? baseUrl + "/models"
-            : baseUrl + "/v1/models";
+        return ProviderWire.resolveModelsEndpoint(
+            protocol,
+            configuredBaseUrl == null ? "" : configuredBaseUrl
+        );
     }
 
     static String resolveTranslationEndpoint(TranslationConfig config) {
-        String baseUrl = config.getApiUrl().trim();
-        if (baseUrl.isEmpty()) {
-            baseUrl = "openai".equals(config.getProtocol())
-                ? "https://api.openai.com/v1"
-                : "https://api.anthropic.com";
-        }
-        baseUrl = stripTrailingSlashes(baseUrl);
-        if ("openai".equals(config.getProtocol())) {
-            if (baseUrl.endsWith("/chat/completions")) {
-                return baseUrl;
-            }
-            return baseUrl.endsWith("/v1")
-                ? baseUrl + "/chat/completions"
-                : baseUrl + "/v1/chat/completions";
-        }
-        if (baseUrl.endsWith("/v1/messages")) {
-            return baseUrl;
-        }
-        return baseUrl.endsWith("/v1")
-            ? baseUrl + "/messages"
-            : baseUrl + "/v1/messages";
+        return resolveTranslationEndpoint(
+            config,
+            config.isStreamingResponseEnabled()
+        );
+    }
+
+    static String resolveTranslationEndpoint(
+        TranslationConfig config,
+        boolean streaming
+    ) {
+        return ProviderWire.resolveGenerationEndpoint(
+            config.getProtocol(),
+            config.getApiUrl(),
+            config.getModel(),
+            streaming
+        );
     }
 
     private static HttpURLConnection openConnection(String endpoint)
@@ -1138,51 +1065,35 @@ public final class TranslationApiClient {
         connection.setRequestProperty("Referer", "about:blank");
     }
 
-    private static void applyAuthentication(
+    private static void applyGenerationHeaders(
         HttpURLConnection connection,
-        String protocol,
-        String apiKey
+        TranslationConfig config,
+        String endpoint,
+        String taskScope
     ) {
-        String key = apiKey == null ? "" : apiKey.trim();
-        if ("openai".equals(protocol)) {
-            if (!key.isEmpty()) {
-                connection.setRequestProperty(
-                    "Authorization",
-                    "Bearer " + key
-                );
-            }
-        } else {
-            if (!key.isEmpty()) {
-                connection.setRequestProperty("x-api-key", key);
-            }
-            connection.setRequestProperty(
-                "anthropic-version",
-                "2023-06-01"
-            );
+        boolean thinkingBeta = ProviderWire.ANTHROPIC.equals(config.getProtocol())
+            && config.shouldSendThinkingParameters();
+        Map<String, String> headers = ProviderWire.generationHeaders(
+            config.getProtocol(),
+            config.getApiKey(),
+            endpoint,
+            config.getOpenCodeSessionMode(),
+            taskScope,
+            userAgent(),
+            thinkingBeta
+        );
+        for (Map.Entry<String, String> header : headers.entrySet()) {
+            connection.setRequestProperty(header.getKey(), header.getValue());
         }
+    }
+
+    private static String userAgent() {
+        return OpenCodeSession.userAgent(BuildConfig.VERSION_NAME);
     }
 
     private static List<String> parseModelIds(String responseBody)
         throws Exception {
-        JSONObject response = new JSONObject(responseBody);
-        JSONArray data = response.getJSONArray("data");
-        Set<String> uniqueIds = new LinkedHashSet<>();
-        for (int index = 0; index < data.length(); index++) {
-            JSONObject model = data.optJSONObject(index);
-            if (model == null) {
-                continue;
-            }
-            String id = model.optString("id", "").trim();
-            if (!id.isEmpty()) {
-                uniqueIds.add(id);
-            }
-        }
-        if (uniqueIds.isEmpty()) {
-            throw new IllegalArgumentException(
-                "model list response contains no model IDs"
-            );
-        }
-        return new ArrayList<>(uniqueIds);
+        return ProviderWire.parseModelIds(responseBody);
     }
 
     public static boolean isRetryableNetworkException(Throwable error) {
@@ -1246,14 +1157,6 @@ public final class TranslationApiClient {
         long minutes = totalSeconds / 60L;
         long seconds = totalSeconds % 60L;
         return minutes + "m" + seconds + "s";
-    }
-
-    private static String stripTrailingSlashes(String value) {
-        String result = value;
-        while (result.endsWith("/")) {
-            result = result.substring(0, result.length() - 1);
-        }
-        return result;
     }
 
     private static String redactSecret(String value, String secret) {

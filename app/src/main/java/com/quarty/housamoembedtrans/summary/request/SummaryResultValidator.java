@@ -1,4 +1,5 @@
 package com.quarty.housamoembedtrans.summary.request;
+import com.quarty.housamoembedtrans.provider.ProviderWire;
 import com.quarty.housamoembedtrans.storage.json.JsonSchemaValidator;
 
 import com.quarty.housamoembedtrans.util.IoUtils;
@@ -16,10 +17,11 @@ import java.nio.charset.StandardCharsets;
  * Validates the model-visible summary result against
  * {@code summary_result_schema.json}.
  *
- * <p>Provider HTTP responses are envelopes: OpenAI uses
- * {@code choices[0].message.content} and Anthropic uses
- * {@code content[type=text].text}. The extracted string must be a single JSON
- * object with exactly one non-empty {@code summary} field.</p>
+ * <p>Provider HTTP responses are envelopes. Chat Completions uses
+ * {@code choices[0].message.content}, Responses uses {@code output} text,
+ * Anthropic uses {@code content[type=text].text}, and Gemini uses
+ * {@code candidates[0].content.parts}. The extracted string must be a single
+ * JSON object with exactly one non-empty {@code summary} field.</p>
  */
 public final class SummaryResultValidator {
 
@@ -134,6 +136,17 @@ public final class SummaryResultValidator {
                 );
             }
             return message.optString("content", null);
+        }
+        if (ProviderWire.OPENAI_RESPONSES.equals(protocol)
+            || ProviderWire.GOOGLE.equals(protocol)) {
+            try {
+                return ProviderWire.parseComplete(protocol, response, false).text;
+            } catch (Exception e) {
+                throw new ValidationException(
+                    "summary provider response could not be read: " + e.getMessage(),
+                    e
+                );
+            }
         }
         if ("anthropic".equals(protocol)) {
             JSONArray content = response.optJSONArray("content");

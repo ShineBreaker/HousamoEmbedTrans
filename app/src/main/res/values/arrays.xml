@@ -6,13 +6,17 @@
     </string-array>
 
     <string-array name="api_protocol_labels">
-        <item>OpenAI compatible</item>
-        <item>Anthropic</item>
+        <item>OpenAI Chat Completions</item>
+        <item>OpenAI Responses</item>
+        <item>Anthropic Messages</item>
+        <item>Google Gemini</item>
     </string-array>
 
     <string-array name="api_protocol_codes">
         <item>openai</item>
+        <item>openai-responses</item>
         <item>anthropic</item>
+        <item>google-generative-ai</item>
     </string-array>
 
     <string-array name="target_language_labels">

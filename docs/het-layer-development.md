@@ -91,7 +91,9 @@ API Work 开放前，新请求可以接纳并持久化，但不能被 API worker
   -> 本地保存与终态投递
 ```
 
-当前 `resolveTranslationEndpoint` 按协议处理 OpenAI 兼容的 `/v1/chat/completions` 和 Anthropic `/v1/messages` 路径；Base URL 已包含完整端点时保留相应路径。通过兼容协议调用 Gemini 等模型，不等于使用其原生协议。协议选择、模型名和端点路径需要同时核对。
+当前 `resolveGenerationEndpoint` 按协议处理 OpenAI Chat Completions 的 `/v1/chat/completions`、OpenAI Responses 的 `/v1/responses`、Anthropic `/v1/messages`，以及 Gemini 的 `…/models/{model}:generateContent`（流式为 `streamGenerateContent?alt=sse`）。Base URL 已包含完整端点时保留相应路径。这四项对应 Pi 自定义 provider 的 `openai-completions`、`openai-responses`、`anthropic-messages` 和 `google-generative-ai`。保存值 `openai` 仍表示 Chat Completions。协议选择、模型名和端点路径需要同时核对。
+
+OpenCode Go 的生成请求在地址属于 `opencode.ai` 的 `/zen/go` 或 `/inference/go`，或用户将 `OpenCodeSession` 设为 `always` 时，带上 `x-opencode-session`。ID 由翻译 `requestId` 或摘要 `requestId` 确定性算出，重试、修复和同一续写任务的多轮请求复用它。模型列表请求不带该头。决策与嵌入接口不在此客户端内。
 
 流式响应读取提供商事件；非流式响应取得完整内容后也进入执行器的事件解码链。这里“流式返回”不表示每个翻译块对应一次独立模型请求，也不保证模型逐块思考。
 

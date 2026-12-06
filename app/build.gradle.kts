@@ -120,6 +120,8 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     // LSPosed API — compileOnly: 由框架运行时提供，不打包进 APK
     compileOnly(libs.xposed.api)
     // ShadowHook — Android inline hook

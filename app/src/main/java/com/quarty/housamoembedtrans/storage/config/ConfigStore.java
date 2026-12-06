@@ -1,5 +1,7 @@
 package com.quarty.housamoembedtrans.storage.config;
 import com.quarty.housamoembedtrans.provider.ApiConcurrencySettings;
+import com.quarty.housamoembedtrans.provider.OpenCodeSession;
+import com.quarty.housamoembedtrans.provider.ProviderWire;
 import com.quarty.housamoembedtrans.provider.ThinkingStrength;
 import com.quarty.housamoembedtrans.management.pending.PendingProcessStore;
 import com.quarty.housamoembedtrans.management.transfer.ManagementImportRecoveryGate;
@@ -20,6 +22,7 @@ import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -222,6 +225,10 @@ public final class ConfigStore {
         api.put("BaseUrl", profile.getString("BaseUrl"));
         api.put("Model", profile.getString("Model"));
         if (profile.has("MaxTokens")) api.put("MaxTokens", profile.getInt("MaxTokens"));
+        api.put(
+            "OpenCodeSession",
+            OpenCodeSession.normalizeMode(profile.optString("OpenCodeSession", ""))
+        );
         return new TranslationConfigSnapshot(config, profile.getString("ApiKey"));
     }
 
@@ -1024,10 +1031,19 @@ public final class ConfigStore {
         getConflictResolutionMode(userSettings);
 
         JSONObject translationApi = userSettings.getJSONObject("TranslationApi");
-        String protocol = translationApi.getString("Protocol").trim();
-        if (!"openai".equals(protocol) && !"anthropic".equals(protocol)) {
+        String protocol = translationApi.getString("Protocol").trim().toLowerCase(Locale.ROOT);
+        if (!ProviderWire.isKnownProtocol(protocol)) {
             throw new IllegalArgumentException(
-                "UserSettings.TranslationApi.Protocol must be openai or anthropic"
+                "UserSettings.TranslationApi.Protocol must be openai, "
+                    + "openai-responses, anthropic, or google-generative-ai"
+            );
+        }
+        String openCodeSession = OpenCodeSession.normalizeMode(
+            translationApi.optString("OpenCodeSession", "")
+        );
+        if (!OpenCodeSession.isKnownMode(openCodeSession)) {
+            throw new IllegalArgumentException(
+                "UserSettings.TranslationApi.OpenCodeSession must be auto, always, or off"
             );
         }
         translationApi.getString("BaseUrl");
@@ -1179,6 +1195,9 @@ public final class ConfigStore {
             }
             if (!translationApi.has("MergeSystemPromptIntoUser")) {
                 translationApi.put("MergeSystemPromptIntoUser", false);
+            }
+            if (!translationApi.has("OpenCodeSession")) {
+                translationApi.put("OpenCodeSession", OpenCodeSession.MODE_AUTO);
             }
             // The response switch now owns both transport and staged delivery.
             translationApi.remove("EnableStreamingRepair");
@@ -1514,6 +1533,7 @@ public final class ConfigStore {
             && translationApi.has("PendingSummaryMode")
             && translationApi.has("EnableStreamingResponse")
             && translationApi.has("MergeSystemPromptIntoUser")
+            && translationApi.has("OpenCodeSession")
             && !translationApi.has("EnableStreamingRepair")
             && translationApi.has("RepairGradientCount")
             && translationApi.has("UseFullSceneForRepair")

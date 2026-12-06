@@ -6,8 +6,10 @@ import java.util.Locale;
  * Fixed ThinkingStrength levels shared by Translation and Summary requests.
  *
  * <p>{@code none} disables thinking and must not produce any thinking field.
- * Non-{@code none} levels map to the same named {@code reasoning_effort} for
- * OpenAI-compatible providers and to an Anthropic thinking budget.</p>
+ * Other levels use the same name as {@code reasoning_effort} for Chat Completions
+ * and as {@code reasoning.effort} for Responses. Anthropic and older Gemini
+ * models use {@link #getAnthropicBudgetTokens()}. Gemini 3 and later use a
+ * thinking level; {@code xhigh} and {@code max} are sent as {@code HIGH}.</p>
  */
 public enum ThinkingStrength {
     NONE("none", false, 0),
