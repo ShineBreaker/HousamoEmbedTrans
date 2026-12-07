@@ -90,5 +90,6 @@ public final class ProviderCatalog {
         DeepseekPreset.PRESET,
         FireworksPreset.PRESET,
         GithubCopilotPreset.PRESET,
+        GooglePreset.PRESET,
     };
 }
