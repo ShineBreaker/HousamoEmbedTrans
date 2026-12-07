@@ -112,5 +112,9 @@ public final class ProviderCatalog {
         TogetherPreset.PRESET,
         VercelAiGatewayPreset.PRESET,
         XaiPreset.PRESET,
+        XiaomiPresets.API,
+        XiaomiPresets.AMS,
+        XiaomiPresets.CN,
+        XiaomiPresets.SGP,
     };
 }
