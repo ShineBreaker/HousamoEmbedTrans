@@ -104,5 +104,6 @@ public final class ProviderCatalog {
         OpenaiPreset.PRESET,
         OpencodePresets.ZEN,
         OpencodePresets.GO,
+        OpenRouterPreset.PRESET,
     };
 }
