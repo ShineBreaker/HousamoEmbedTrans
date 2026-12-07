@@ -88,5 +88,6 @@ public final class ProviderCatalog {
         CloudflarePresets.GATEWAY,
         CloudflarePresets.WORKERS,
         DeepseekPreset.PRESET,
+        FireworksPreset.PRESET,
     };
 }
