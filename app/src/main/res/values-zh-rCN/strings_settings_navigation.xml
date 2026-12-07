@@ -132,6 +132,11 @@
     <string name="settings_hint_story_auto_speed">越靠右，每句对白显示完后停留的时间越短。保存后重启游戏生效。</string>
     <string name="settings_field_enable_failed_api_response_dump">保存失败响应诊断</string>
     <string name="settings_field_hint_protocol">选择兼容的翻译服务协议。</string>
+    <string name="settings_field_opencode_session">OpenCode Go 会话</string>
+    <string name="settings_field_hint_opencode_session">自动：opencode.ai 的 /zen/go 与 /inference/go 生成请求会带上 x-opencode-session。代理地址识别不到时选始终发送，不需要时选不发送。</string>
+    <string name="settings_option_opencode_auto">自动</string>
+    <string name="settings_option_opencode_always">始终发送</string>
+    <string name="settings_option_opencode_off">不发送</string>
     <string name="settings_field_hint_base_url">留空表示使用服务默认地址；也可填写兼容服务地址。</string>
     <string name="settings_field_hint_api_key">只保存在本地私有设置中，不进入 config.json。</string>
     <string name="settings_field_hint_model">模型名会随下一次请求使用。</string>

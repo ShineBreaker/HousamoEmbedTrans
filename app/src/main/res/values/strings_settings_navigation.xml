@@ -132,6 +132,11 @@
     <string name="settings_hint_story_auto_speed">Move right to shorten the pause before the next line. Restart the game after saving.</string>
     <string name="settings_field_enable_failed_api_response_dump">Save failed responses</string>
     <string name="settings_field_hint_protocol">Choose a compatible translation API protocol.</string>
+    <string name="settings_field_opencode_session">OpenCode Go session</string>
+    <string name="settings_field_hint_opencode_session">Auto sends x-opencode-session on opencode.ai /zen/go and /inference/go generation requests. Choose always when a proxy URL is not recognized, or off to never send it.</string>
+    <string name="settings_option_opencode_auto">Auto</string>
+    <string name="settings_option_opencode_always">Always send</string>
+    <string name="settings_option_opencode_off">Never send</string>
     <string name="settings_field_hint_base_url">Leave empty for the default service URL, or enter a compatible service URL.</string>
     <string name="settings_field_hint_api_key">Stored in private local settings, separate from config.json.</string>
     <string name="settings_field_hint_model">Used for the next request.</string>
