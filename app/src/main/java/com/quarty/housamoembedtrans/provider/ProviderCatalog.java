@@ -110,5 +110,6 @@ public final class ProviderCatalog {
         QwenTokenPlanPresets.INDIVIDUAL,
         QwenTokenPlanPresets.INDIVIDUAL_CN,
         TogetherPreset.PRESET,
+        VercelAiGatewayPreset.PRESET,
     };
 }
