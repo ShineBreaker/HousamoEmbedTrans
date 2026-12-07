@@ -100,5 +100,6 @@ public final class ProviderCatalog {
         MistralPreset.PRESET,
         MoonshotPresets.GLOBAL,
         MoonshotPresets.CN,
+        NvidiaPreset.PRESET,
     };
 }
