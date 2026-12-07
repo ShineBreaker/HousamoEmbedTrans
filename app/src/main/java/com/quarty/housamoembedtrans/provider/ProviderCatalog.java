@@ -92,5 +92,6 @@ public final class ProviderCatalog {
         GithubCopilotPreset.PRESET,
         GooglePreset.PRESET,
         GroqPreset.PRESET,
+        HuggingfacePreset.PRESET,
     };
 }
