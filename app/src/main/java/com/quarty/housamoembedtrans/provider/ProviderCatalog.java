@@ -101,5 +101,6 @@ public final class ProviderCatalog {
         MoonshotPresets.GLOBAL,
         MoonshotPresets.CN,
         NvidiaPreset.PRESET,
+        OpenaiPreset.PRESET,
     };
 }
