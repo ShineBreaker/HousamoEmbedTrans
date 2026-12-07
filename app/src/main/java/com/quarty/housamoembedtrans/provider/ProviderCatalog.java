@@ -1,5 +1,33 @@
 package com.quarty.housamoembedtrans.provider;
 
+import com.quarty.housamoembedtrans.provider.preset.AntLingPreset;
+import com.quarty.housamoembedtrans.provider.preset.AnthropicPreset;
+import com.quarty.housamoembedtrans.provider.preset.AzurePreset;
+import com.quarty.housamoembedtrans.provider.preset.BasetenPreset;
+import com.quarty.housamoembedtrans.provider.preset.CerebrasPreset;
+import com.quarty.housamoembedtrans.provider.preset.CloudflarePresets;
+import com.quarty.housamoembedtrans.provider.preset.DeepseekPreset;
+import com.quarty.housamoembedtrans.provider.preset.FireworksPreset;
+import com.quarty.housamoembedtrans.provider.preset.GithubCopilotPreset;
+import com.quarty.housamoembedtrans.provider.preset.GooglePreset;
+import com.quarty.housamoembedtrans.provider.preset.GroqPreset;
+import com.quarty.housamoembedtrans.provider.preset.HuggingfacePreset;
+import com.quarty.housamoembedtrans.provider.preset.KimiCodingPreset;
+import com.quarty.housamoembedtrans.provider.preset.MetaPreset;
+import com.quarty.housamoembedtrans.provider.preset.MinimaxPresets;
+import com.quarty.housamoembedtrans.provider.preset.MistralPreset;
+import com.quarty.housamoembedtrans.provider.preset.MoonshotPresets;
+import com.quarty.housamoembedtrans.provider.preset.NvidiaPreset;
+import com.quarty.housamoembedtrans.provider.preset.OpenaiPreset;
+import com.quarty.housamoembedtrans.provider.preset.OpencodePresets;
+import com.quarty.housamoembedtrans.provider.preset.OpenRouterPreset;
+import com.quarty.housamoembedtrans.provider.preset.QwenTokenPlanPresets;
+import com.quarty.housamoembedtrans.provider.preset.TogetherPreset;
+import com.quarty.housamoembedtrans.provider.preset.VercelAiGatewayPreset;
+import com.quarty.housamoembedtrans.provider.preset.XaiPreset;
+import com.quarty.housamoembedtrans.provider.preset.XiaomiPresets;
+import com.quarty.housamoembedtrans.provider.preset.ZaiPresets;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;
