@@ -116,5 +116,7 @@ public final class ProviderCatalog {
         XiaomiPresets.AMS,
         XiaomiPresets.CN,
         XiaomiPresets.SGP,
+        ZaiPresets.GLOBAL,
+        ZaiPresets.CN,
     };
 }
