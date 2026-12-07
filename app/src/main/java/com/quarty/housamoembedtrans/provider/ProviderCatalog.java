@@ -105,5 +105,9 @@ public final class ProviderCatalog {
         OpencodePresets.ZEN,
         OpencodePresets.GO,
         OpenRouterPreset.PRESET,
+        QwenTokenPlanPresets.GLOBAL,
+        QwenTokenPlanPresets.CN,
+        QwenTokenPlanPresets.INDIVIDUAL,
+        QwenTokenPlanPresets.INDIVIDUAL_CN,
     };
 }
