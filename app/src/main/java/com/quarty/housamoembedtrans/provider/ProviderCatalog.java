@@ -85,5 +85,7 @@ public final class ProviderCatalog {
         AzurePreset.PRESET,
         BasetenPreset.PRESET,
         CerebrasPreset.PRESET,
+        CloudflarePresets.GATEWAY,
+        CloudflarePresets.WORKERS,
     };
 }
