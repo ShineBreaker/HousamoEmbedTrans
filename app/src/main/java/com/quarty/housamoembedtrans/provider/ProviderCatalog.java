@@ -84,5 +84,6 @@ public final class ProviderCatalog {
         AnthropicPreset.PRESET,
         AzurePreset.PRESET,
         BasetenPreset.PRESET,
+        CerebrasPreset.PRESET,
     };
 }
