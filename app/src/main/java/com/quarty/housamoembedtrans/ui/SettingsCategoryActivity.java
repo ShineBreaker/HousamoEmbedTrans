@@ -1198,7 +1198,9 @@ public final class SettingsCategoryActivity extends AppCompatActivity {
                 }
             }
             boolean dedicatedApi = isChecked("dedicated-api");
-            for (String id : new String[]{"protocol", "base-url", "api-key", "model", "continuation-max-tokens"}) {
+            for (String id : new String[]{
+                "protocol", "base-url", "api-key", "model", "opencode-session", "continuation-max-tokens"
+            }) {
                 setRowVisibility(id, dedicatedApi);
             }
         }
@@ -1714,6 +1716,14 @@ public final class SettingsCategoryActivity extends AppCompatActivity {
             select("protocol", R.string.settings_field_protocol, R.string.settings_field_hint_protocol,
                 new String[]{"openai", "anthropic"}, new int[]{R.string.settings_option_openai, R.string.settings_option_anthropic},
                 new String[]{section, "Protocol"}),
+            select("opencode-session", R.string.settings_field_opencode_session, R.string.settings_field_hint_opencode_session,
+                new String[]{"auto", "always", "off"},
+                new int[]{
+                    R.string.settings_option_opencode_auto,
+                    R.string.settings_option_opencode_always,
+                    R.string.settings_option_opencode_off
+                },
+                new String[]{section, "OpenCodeSession"}),
             text("base-url", R.string.settings_field_base_url, R.string.settings_field_hint_base_url,
                 new String[]{section, "BaseUrl"}, 500),
             secret("api-key", R.string.settings_field_api_key, R.string.settings_field_hint_api_key),

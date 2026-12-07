@@ -1,5 +1,6 @@
 package com.quarty.housamoembedtrans.storage.config;
 import com.quarty.housamoembedtrans.provider.ApiConcurrencySettings;
+import com.quarty.housamoembedtrans.provider.OpenCodeSession;
 import com.quarty.housamoembedtrans.provider.ThinkingStrength;
 import com.quarty.housamoembedtrans.management.pending.PendingProcessStore;
 import com.quarty.housamoembedtrans.management.transfer.ManagementImportRecoveryGate;
@@ -20,6 +21,7 @@ import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -221,6 +223,9 @@ public final class ConfigStore {
         api.put("Protocol", profile.getString("Protocol"));
         api.put("BaseUrl", profile.getString("BaseUrl"));
         api.put("Model", profile.getString("Model"));
+        if (profile.has("OpenCodeSession")) {
+            api.put("OpenCodeSession", profile.getString("OpenCodeSession"));
+        }
         if (profile.has("MaxTokens")) api.put("MaxTokens", profile.getInt("MaxTokens"));
         return new TranslationConfigSnapshot(config, profile.getString("ApiKey"));
     }
@@ -1030,6 +1035,15 @@ public final class ConfigStore {
                 "UserSettings.TranslationApi.Protocol must be openai or anthropic"
             );
         }
+        if (translationApi.has("OpenCodeSession")) {
+            String openCodeSession = translationApi.getString("OpenCodeSession").trim()
+                .toLowerCase(Locale.ROOT);
+            if (!OpenCodeSession.isKnownMode(openCodeSession)) {
+                throw new IllegalArgumentException(
+                    "UserSettings.TranslationApi.OpenCodeSession must be auto, always, or off"
+                );
+            }
+        }
         translationApi.getString("BaseUrl");
         translationApi.getString("Model");
         boolean hasSplitRetryCounts = translationApi.has("NetworkRetryCount")
@@ -1179,6 +1193,9 @@ public final class ConfigStore {
             }
             if (!translationApi.has("MergeSystemPromptIntoUser")) {
                 translationApi.put("MergeSystemPromptIntoUser", false);
+            }
+            if (!translationApi.has("OpenCodeSession")) {
+                translationApi.put("OpenCodeSession", "auto");
             }
             // The response switch now owns both transport and staged delivery.
             translationApi.remove("EnableStreamingRepair");
