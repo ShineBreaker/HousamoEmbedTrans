@@ -1,5 +1,6 @@
 package com.quarty.housamoembedtrans.provider;
 
+import com.quarty.housamoembedtrans.BuildConfig;
 import com.quarty.housamoembedtrans.util.IoUtils;
 
 import com.quarty.housamoembedtrans.logging.Log;
@@ -143,10 +144,40 @@ public final class TranslationApiClient {
             streamTranslationAttempt(config, body, listener, attemptNumber);
         }
 
+        /**
+         * Generation attempts pass a task scope so OpenCode Go can reuse one
+         * session id across retries. Older fakes may ignore the scope.
+         */
+        default void streamTranslationAttempt(
+            TranslationConfig config,
+            String body,
+            StreamListener listener,
+            int attemptNumber,
+            AttemptHandle cancellation,
+            String taskScope
+        ) throws Exception {
+            streamTranslationAttempt(
+                config,
+                body,
+                listener,
+                attemptNumber,
+                cancellation
+            );
+        }
+
         JSONObject sendSummaryRequest(
             TranslationConfig config,
             String body
         ) throws Exception;
+
+        /** Summary retries pass the same task scope so the OpenCode session stays stable. */
+        default JSONObject sendSummaryRequest(
+            TranslationConfig config,
+            String body,
+            String taskScope
+        ) throws Exception {
+            return sendSummaryRequest(config, body);
+        }
     }
 
     private static final ProviderTransport REAL_TRANSPORT = new ProviderTransport() {
@@ -162,6 +193,7 @@ public final class TranslationApiClient {
                 body,
                 listener,
                 attemptNumber,
+                null,
                 null
             );
         }
@@ -179,7 +211,27 @@ public final class TranslationApiClient {
                 body,
                 listener,
                 attemptNumber,
-                cancellation
+                cancellation,
+                null
+            );
+        }
+
+        @Override
+        public void streamTranslationAttempt(
+            TranslationConfig config,
+            String body,
+            StreamListener listener,
+            int attemptNumber,
+            AttemptHandle cancellation,
+            String taskScope
+        ) throws Exception {
+            TranslationApiClient.streamTranslationAttemptReal(
+                config,
+                body,
+                listener,
+                attemptNumber,
+                cancellation,
+                taskScope
             );
         }
 
@@ -188,7 +240,16 @@ public final class TranslationApiClient {
             TranslationConfig config,
             String body
         ) throws Exception {
-            return TranslationApiClient.sendSummaryRequestReal(config, body);
+            return TranslationApiClient.sendSummaryRequestReal(config, body, null);
+        }
+
+        @Override
+        public JSONObject sendSummaryRequest(
+            TranslationConfig config,
+            String body,
+            String taskScope
+        ) throws Exception {
+            return TranslationApiClient.sendSummaryRequestReal(config, body, taskScope);
         }
     };
 
@@ -415,8 +476,19 @@ public final class TranslationApiClient {
             );
             connection.setRequestProperty(
                 "User-Agent",
-                "HousamoEmbedTrans/1.0"
+                OpenCodeSession.userAgent(BuildConfig.VERSION_NAME)
             );
+            // Model lists are not generation requests and must not send
+            // x-opencode-session, even when the URL is an OpenCode Go host.
+            String modelListSession = OpenCodeSession.sessionHeader(
+                OpenCodeSession.KIND_MODELS,
+                OpenCodeSession.MODE_ALWAYS,
+                endpoint,
+                "models"
+            );
+            if (modelListSession != null) {
+                connection.setRequestProperty(OpenCodeSession.HEADER, modelListSession);
+            }
             applyAuthentication(
                 connection,
                 normalizedProtocol,
@@ -478,12 +550,32 @@ public final class TranslationApiClient {
         int attemptNumber,
         AttemptHandle cancellation
     ) throws Exception {
+        streamTranslationAttempt(
+            config,
+            body,
+            listener,
+            attemptNumber,
+            cancellation,
+            null
+        );
+    }
+
+    /** One generation attempt. {@code taskScope} keeps the OpenCode session stable across retries. */
+    public static void streamTranslationAttempt(
+        TranslationConfig config,
+        String body,
+        StreamListener listener,
+        int attemptNumber,
+        AttemptHandle cancellation,
+        String taskScope
+    ) throws Exception {
         transport.streamTranslationAttempt(
             config,
             body,
             listener,
             attemptNumber,
-            cancellation
+            cancellation,
+            taskScope
         );
     }
 
@@ -492,7 +584,8 @@ public final class TranslationApiClient {
         String body,
         StreamListener listener,
         int attemptNumber,
-        AttemptHandle cancellation
+        AttemptHandle cancellation,
+        String taskScope
     ) throws Exception {
         if (config == null || body == null || listener == null) {
             throw new IllegalArgumentException(
@@ -522,7 +615,7 @@ public final class TranslationApiClient {
             if (cancellation != null && cancellation.isCanceled()) {
                 throw new InterruptedException("provider attempt canceled");
             }
-            streamTranslationOnce(config, body, listener, cancellation, trace);
+            streamTranslationOnce(config, body, listener, cancellation, trace, taskScope);
             trace.stage("completed");
         } catch (Exception e) {
             // Exception messages may contain provider response bodies or URLs.
@@ -543,21 +636,29 @@ public final class TranslationApiClient {
         TranslationConfig config,
         String body
     ) throws Exception {
-        return transport.sendSummaryRequest(config, body);
+        return sendSummaryRequest(config, body, null);
+    }
+
+    public static JSONObject sendSummaryRequest(
+        TranslationConfig config,
+        String body,
+        String taskScope
+    ) throws Exception {
+        return transport.sendSummaryRequest(config, body, taskScope);
     }
 
     private static JSONObject sendSummaryRequestReal(
         TranslationConfig config,
-        String body
+        String body,
+        String taskScope
     ) throws Exception {
         if (config == null || body == null) {
             throw new IllegalArgumentException(
                 "config and body cannot be null"
             );
         }
-        HttpURLConnection connection = openConnection(
-            resolveTranslationEndpoint(config)
-        );
+        String endpoint = resolveTranslationEndpoint(config);
+        HttpURLConnection connection = openConnection(endpoint);
         try {
             configureModelPost(connection);
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -569,10 +670,7 @@ public final class TranslationApiClient {
                 "Content-Type",
                 "application/json; charset=utf-8"
             );
-            connection.setRequestProperty(
-                "User-Agent",
-                "HousamoEmbedTrans/1.0"
-            );
+            applyOpenCodeHeaders(connection, config, endpoint, taskScope);
             if ("anthropic".equals(config.getProtocol())
                 && config.shouldSendThinkingParameters()) {
                 connection.setRequestProperty(
@@ -636,12 +734,12 @@ public final class TranslationApiClient {
         String body,
         StreamListener listener,
         AttemptHandle cancellation,
-        StreamTrace trace
+        StreamTrace trace,
+        String taskScope
     ) throws Exception {
         trace.stage("opening_connection");
-        HttpURLConnection connection = openConnection(
-            resolveTranslationEndpoint(config)
-        );
+        String endpoint = resolveTranslationEndpoint(config);
+        HttpURLConnection connection = openConnection(endpoint);
         // Do not log credentials, query parameters or arbitrary URL paths.
         trace.log("endpoint host=" + connection.getURL().getHost()
             + " chatCompletions=" + connection.getURL().getPath().endsWith("/chat/completions")
@@ -674,10 +772,7 @@ public final class TranslationApiClient {
                 "Content-Type",
                 "application/json; charset=utf-8"
             );
-            connection.setRequestProperty(
-                "User-Agent",
-                "HousamoEmbedTrans/1.0"
-            );
+            applyOpenCodeHeaders(connection, config, endpoint, taskScope);
             if ("anthropic".equals(config.getProtocol())
                 && config.shouldSendThinkingParameters()) {
                 connection.setRequestProperty(
@@ -1136,6 +1231,27 @@ public final class TranslationApiClient {
         // The native client has no referring web page.
         connection.setRequestProperty("Origin", "null");
         connection.setRequestProperty("Referer", "about:blank");
+    }
+
+    private static void applyOpenCodeHeaders(
+        HttpURLConnection connection,
+        TranslationConfig config,
+        String endpoint,
+        String taskScope
+    ) {
+        connection.setRequestProperty(
+            "User-Agent",
+            OpenCodeSession.userAgent(BuildConfig.VERSION_NAME)
+        );
+        String session = OpenCodeSession.sessionHeader(
+            OpenCodeSession.KIND_GENERATION,
+            config.getOpenCodeSessionMode(),
+            endpoint,
+            taskScope
+        );
+        if (session != null) {
+            connection.setRequestProperty(OpenCodeSession.HEADER, session);
+        }
     }
 
     private static void applyAuthentication(

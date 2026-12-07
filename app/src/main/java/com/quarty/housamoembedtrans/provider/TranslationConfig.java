@@ -13,6 +13,7 @@ import java.util.Locale;
 /** Immutable configuration snapshot used by one claimed translation job. */
 public final class TranslationConfig {
     private final String protocol;
+    private final String openCodeSessionMode;
     private final String apiUrl;
     private final String model;
     private final int networkRetryCount;
@@ -37,6 +38,7 @@ public final class TranslationConfig {
 
     private TranslationConfig(
         String protocol,
+        String openCodeSessionMode,
         String apiUrl,
         String model,
         int networkRetryCount,
@@ -60,6 +62,7 @@ public final class TranslationConfig {
         int defaultRecentSceneLimit
     ) {
         this.protocol = protocol;
+        this.openCodeSessionMode = openCodeSessionMode;
         this.apiUrl = apiUrl;
         this.model = model;
         this.networkRetryCount = networkRetryCount;
@@ -85,6 +88,10 @@ public final class TranslationConfig {
 
     public String getProtocol() {
         return protocol;
+    }
+
+    public String getOpenCodeSessionMode() {
+        return openCodeSessionMode;
     }
 
     public String getApiUrl() {
@@ -252,6 +259,7 @@ public final class TranslationConfig {
             api.optString("Protocol", "openai")
                 .trim()
                 .toLowerCase(Locale.ROOT),
+            OpenCodeSession.normalizeMode(api.optString("OpenCodeSession", "")),
             api.optString("BaseUrl", "").trim(),
             api.optString("Model", "").trim(),
             networkRetryCount,
@@ -328,6 +336,11 @@ public final class TranslationConfig {
         if (!"openai".equals(protocol) && !"anthropic".equals(protocol)) {
             throw new IllegalArgumentException(
                 "Protocol must be openai or anthropic"
+            );
+        }
+        if (!OpenCodeSession.isKnownMode(openCodeSessionMode)) {
+            throw new IllegalArgumentException(
+                "OpenCodeSession must be auto, always, or off"
             );
         }
         if (model.isEmpty()) {
