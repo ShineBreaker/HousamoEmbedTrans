@@ -87,5 +87,6 @@ public final class ProviderCatalog {
         CerebrasPreset.PRESET,
         CloudflarePresets.GATEWAY,
         CloudflarePresets.WORKERS,
+        DeepseekPreset.PRESET,
     };
 }
