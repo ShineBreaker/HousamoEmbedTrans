@@ -109,5 +109,6 @@ public final class ProviderCatalog {
         QwenTokenPlanPresets.CN,
         QwenTokenPlanPresets.INDIVIDUAL,
         QwenTokenPlanPresets.INDIVIDUAL_CN,
+        TogetherPreset.PRESET,
     };
 }
