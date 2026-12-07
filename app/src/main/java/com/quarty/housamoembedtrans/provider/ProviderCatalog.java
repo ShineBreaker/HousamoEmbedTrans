@@ -80,5 +80,6 @@ public final class ProviderCatalog {
     }
 
     private static final ProviderPreset[] PRESETS = {
+        AntLingPreset.PRESET,
     };
 }
