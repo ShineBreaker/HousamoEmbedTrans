@@ -3,6 +3,8 @@ package com.quarty.housamoembedtrans.ui;
 import android.content.Context;
 
 import com.quarty.housamoembedtrans.R;
+import com.quarty.housamoembedtrans.provider.ProviderCatalog;
+import com.quarty.housamoembedtrans.provider.ProviderPreset;
 
 import org.json.JSONObject;
 
@@ -134,7 +136,12 @@ public final class SettingsCategory {
             } else if ("google-generative-ai".equalsIgnoreCase(protocolCode)) {
                 protocolLabel = R.string.settings_option_google;
             }
-            String protocol = uiContext.getString(protocolLabel);
+            ProviderPreset preset = ProviderCatalog.find(
+                translationApi == null ? "" : translationApi.optString("ProviderPreset", "")
+            );
+            String protocol = preset == null
+                ? uiContext.getString(protocolLabel)
+                : preset.name;
             String model = translationApi == null
                 ? ""
                 : translationApi.optString("Model", "");
