@@ -95,5 +95,7 @@ public final class ProviderCatalog {
         HuggingfacePreset.PRESET,
         KimiCodingPreset.PRESET,
         MetaPreset.PRESET,
+        MinimaxPresets.GLOBAL,
+        MinimaxPresets.CN,
     };
 }
