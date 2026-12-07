@@ -102,5 +102,7 @@ public final class ProviderCatalog {
         MoonshotPresets.CN,
         NvidiaPreset.PRESET,
         OpenaiPreset.PRESET,
+        OpencodePresets.ZEN,
+        OpencodePresets.GO,
     };
 }
