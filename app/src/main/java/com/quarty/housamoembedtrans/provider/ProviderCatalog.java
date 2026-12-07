@@ -89,5 +89,6 @@ public final class ProviderCatalog {
         CloudflarePresets.WORKERS,
         DeepseekPreset.PRESET,
         FireworksPreset.PRESET,
+        GithubCopilotPreset.PRESET,
     };
 }
