@@ -91,5 +91,6 @@ public final class ProviderCatalog {
         FireworksPreset.PRESET,
         GithubCopilotPreset.PRESET,
         GooglePreset.PRESET,
+        GroqPreset.PRESET,
     };
 }
