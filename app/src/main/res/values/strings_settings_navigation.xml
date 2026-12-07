@@ -72,7 +72,9 @@
     <string name="settings_category_api_key_set">API key set</string>
     <string name="settings_category_api_key_empty">API key not set</string>
     <string name="settings_option_openai">OpenAI-compatible</string>
+    <string name="settings_option_openai_responses">OpenAI Responses</string>
     <string name="settings_option_anthropic">Anthropic</string>
+    <string name="settings_option_google">Google Gemini</string>
     <string name="settings_option_zh_cn">Simplified Chinese</string>
     <string name="settings_option_zh_tw">Traditional Chinese</string>
     <string name="settings_option_en">English</string>

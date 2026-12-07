@@ -123,10 +123,18 @@ public final class SettingsCategory {
         JSONObject weights = userSettings.optJSONObject("CharacterWeight");
         JSONObject sceneSync = userSettings.optJSONObject("SceneSync");
         if (TRANSLATION_SERVICE.equals(definition.id)) {
-            String protocol = "anthropic".equalsIgnoreCase(
-                translationApi == null ? "" : translationApi.optString("Protocol")
-            ) ? uiContext.getString(R.string.settings_option_anthropic)
-                : uiContext.getString(R.string.settings_option_openai);
+            String protocolCode = translationApi == null
+                ? ""
+                : translationApi.optString("Protocol");
+            int protocolLabel = R.string.settings_option_openai;
+            if ("anthropic".equalsIgnoreCase(protocolCode)) {
+                protocolLabel = R.string.settings_option_anthropic;
+            } else if ("openai-responses".equalsIgnoreCase(protocolCode)) {
+                protocolLabel = R.string.settings_option_openai_responses;
+            } else if ("google-generative-ai".equalsIgnoreCase(protocolCode)) {
+                protocolLabel = R.string.settings_option_google;
+            }
+            String protocol = uiContext.getString(protocolLabel);
             String model = translationApi == null
                 ? ""
                 : translationApi.optString("Model", "");

@@ -325,9 +325,9 @@ public final class TranslationConfig {
     }
 
     private void validate() {
-        if (!"openai".equals(protocol) && !"anthropic".equals(protocol)) {
+        if (!ProviderWire.isKnownProtocol(protocol)) {
             throw new IllegalArgumentException(
-                "Protocol must be openai or anthropic"
+                "Protocol must be openai, openai-responses, anthropic, or google-generative-ai"
             );
         }
         if (model.isEmpty()) {

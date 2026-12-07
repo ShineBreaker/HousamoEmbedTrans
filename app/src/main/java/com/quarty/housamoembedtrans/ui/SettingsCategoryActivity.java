@@ -1712,7 +1712,13 @@ public final class SettingsCategoryActivity extends AppCompatActivity {
     private static List<FieldSpec> providerFields(String section) {
         return new ArrayList<>(Arrays.asList(
             select("protocol", R.string.settings_field_protocol, R.string.settings_field_hint_protocol,
-                new String[]{"openai", "anthropic"}, new int[]{R.string.settings_option_openai, R.string.settings_option_anthropic},
+                new String[]{"openai", "openai-responses", "anthropic", "google-generative-ai"},
+                new int[]{
+                    R.string.settings_option_openai,
+                    R.string.settings_option_openai_responses,
+                    R.string.settings_option_anthropic,
+                    R.string.settings_option_google
+                },
                 new String[]{section, "Protocol"}),
             text("base-url", R.string.settings_field_base_url, R.string.settings_field_hint_base_url,
                 new String[]{section, "BaseUrl"}, 500),
