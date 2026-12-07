@@ -98,5 +98,7 @@ public final class ProviderCatalog {
         MinimaxPresets.GLOBAL,
         MinimaxPresets.CN,
         MistralPreset.PRESET,
+        MoonshotPresets.GLOBAL,
+        MoonshotPresets.CN,
     };
 }
