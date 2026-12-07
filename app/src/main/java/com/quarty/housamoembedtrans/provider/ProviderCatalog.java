@@ -93,5 +93,6 @@ public final class ProviderCatalog {
         GooglePreset.PRESET,
         GroqPreset.PRESET,
         HuggingfacePreset.PRESET,
+        KimiCodingPreset.PRESET,
     };
 }
