@@ -1190,6 +1190,8 @@ public final class ConfigStore {
             }
             // The response switch now owns both transport and staged delivery.
             translationApi.remove("EnableStreamingRepair");
+            // OpenCode session is detected from the endpoint; no user switch.
+            translationApi.remove("OpenCodeSession");
             if (!translationApi.has("RepairGradientCount")) {
                 translationApi.put(
                     "RepairGradientCount",
