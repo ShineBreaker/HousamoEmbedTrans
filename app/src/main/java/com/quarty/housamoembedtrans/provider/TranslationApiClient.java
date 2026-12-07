@@ -1105,7 +1105,7 @@ public final class TranslationApiClient {
     static String resolveTranslationEndpoint(TranslationConfig config) {
         return ProviderWire.resolveGenerationEndpoint(
             config.getProtocol(),
-            config.getApiUrl(),
+            config.getRequestBaseUrl(),
             config.getModel(),
             config.isStreamingResponseEnabled()
         );
@@ -1115,7 +1115,7 @@ public final class TranslationApiClient {
     static String resolveSummaryEndpoint(TranslationConfig config) {
         return ProviderWire.resolveGenerationEndpoint(
             config.getProtocol(),
-            config.getApiUrl(),
+            config.getRequestBaseUrl(),
             config.getModel(),
             false
         );
@@ -1130,8 +1130,8 @@ public final class TranslationApiClient {
             config.getApiKey(),
             "HousamoEmbedTrans/1.0",
             anthropicThinkingBeta,
-            null,
-            null
+            config.getAuthStyle(),
+            config.getExtraHeaders()
         );
     }
 

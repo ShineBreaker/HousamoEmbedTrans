@@ -9,10 +9,13 @@ import org.json.JSONObject;
 
 import java.math.BigInteger;
 import java.util.Locale;
+import java.util.Map;
 
 /** Immutable configuration snapshot used by one claimed translation job. */
 public final class TranslationConfig {
     private final String protocol;
+    private final String providerPreset;
+    private final JSONObject presetFields;
     private final String apiUrl;
     private final String model;
     private final int networkRetryCount;
@@ -37,6 +40,8 @@ public final class TranslationConfig {
 
     private TranslationConfig(
         String protocol,
+        String providerPreset,
+        JSONObject presetFields,
         String apiUrl,
         String model,
         int networkRetryCount,
@@ -60,6 +65,10 @@ public final class TranslationConfig {
         int defaultRecentSceneLimit
     ) {
         this.protocol = protocol;
+        this.providerPreset = providerPreset == null ? "" : providerPreset;
+        this.presetFields = presetFields == null
+            ? new JSONObject()
+            : new JSONObject(presetFields.toString());
         this.apiUrl = apiUrl;
         this.model = model;
         this.networkRetryCount = networkRetryCount;
@@ -85,6 +94,29 @@ public final class TranslationConfig {
 
     public String getProtocol() {
         return protocol;
+    }
+
+    public String getProviderPreset() {
+        return providerPreset;
+    }
+
+    public String presetField(String name) {
+        return presetFields.optString(name, "");
+    }
+
+    /** Base URL with preset placeholders filled. The raw saved value stays in {@link #getApiUrl()}. */
+    public String getRequestBaseUrl() {
+        return ProviderCatalog.resolveBaseUrl(providerPreset, apiUrl, presetFields);
+    }
+
+    public String getAuthStyle() {
+        ProviderPreset preset = ProviderCatalog.find(providerPreset);
+        return preset == null ? null : preset.authStyle;
+    }
+
+    public Map<String, String> getExtraHeaders() {
+        ProviderPreset preset = ProviderCatalog.find(providerPreset);
+        return preset == null ? null : preset.headers;
     }
 
     public String getApiUrl() {
@@ -252,6 +284,8 @@ public final class TranslationConfig {
             api.optString("Protocol", "openai")
                 .trim()
                 .toLowerCase(Locale.ROOT),
+            api.optString("ProviderPreset", "").trim(),
+            api.optJSONObject("PresetFields"),
             api.optString("BaseUrl", "").trim(),
             api.optString("Model", "").trim(),
             networkRetryCount,

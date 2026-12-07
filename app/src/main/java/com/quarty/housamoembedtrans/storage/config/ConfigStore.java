@@ -222,6 +222,12 @@ public final class ConfigStore {
         api.put("Protocol", profile.getString("Protocol"));
         api.put("BaseUrl", profile.getString("BaseUrl"));
         api.put("Model", profile.getString("Model"));
+        api.put("ProviderPreset", profile.optString("ProviderPreset", ""));
+        if (profile.has("PresetFields")) {
+            api.put("PresetFields", profile.getJSONObject("PresetFields"));
+        } else {
+            api.remove("PresetFields");
+        }
         if (profile.has("MaxTokens")) api.put("MaxTokens", profile.getInt("MaxTokens"));
         return new TranslationConfigSnapshot(config, profile.getString("ApiKey"));
     }
