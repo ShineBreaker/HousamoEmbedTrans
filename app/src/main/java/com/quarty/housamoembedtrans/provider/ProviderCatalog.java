@@ -97,5 +97,6 @@ public final class ProviderCatalog {
         MetaPreset.PRESET,
         MinimaxPresets.GLOBAL,
         MinimaxPresets.CN,
+        MistralPreset.PRESET,
     };
 }
