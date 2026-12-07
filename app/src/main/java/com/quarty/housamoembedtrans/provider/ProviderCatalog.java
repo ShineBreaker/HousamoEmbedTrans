@@ -83,5 +83,6 @@ public final class ProviderCatalog {
         AntLingPreset.PRESET,
         AnthropicPreset.PRESET,
         AzurePreset.PRESET,
+        BasetenPreset.PRESET,
     };
 }
